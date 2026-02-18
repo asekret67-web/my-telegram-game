@@ -1,0 +1,330 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0a0a0a">
+    <title>Shadow Fight 2 - Глава 1</title>
+    
+    <!-- Telegram WebApp Script -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    
+    <!-- Подключение CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- ЭКРАН ЗАГРУЗКИ С ДИСКЛЕЙМЕРОМ -->
+    <div class="loading-screen" id="loadingScreen">
+        <div class="version-badge" id="versionBadge">v1.0</div>
+        <div class="loading-logo">⚔️</div>
+        <div class="loading-text">Shadow Fight 2</div>
+        <div class="loading-bar-bg">
+            <div class="loading-bar-fill" id="loadingBar"></div>
+        </div>
+        <div class="loading-disclaimer">
+            ⚠️ ДИСКЛЕЙМЕР: Игра является фанатским проектом и не связана с официальными разработчиками Shadow Fight 2.
+            Разработчики не несут ответственности за любой ущерб, возникший в результате использования игры.
+            Все права на оригинальную игру принадлежат Nekki.
+        </div>
+    </div>
+
+    <!-- Аудио элементы -->
+    <audio id="bgMusic" loop>
+        <source src="audio/background.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="clickSound">
+        <source src="audio/click.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="critSound">
+        <source src="audio/crit.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="transitionSound">
+        <source src="audio/transition.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="winSound">
+        <source src="audio/win.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- Эффект перехода -->
+    <div class="transition-effect" id="transitionEffect"></div>
+
+    <!-- Аудио контролы -->
+    <div class="audio-controls">
+        <button class="audio-btn" onclick="toggleMusic()" id="musicBtn">🎵</button>
+        <button class="audio-btn" onclick="toggleSound()" id="soundBtn">🔊</button>
+    </div>
+
+    <!-- Индикатор сохранения -->
+    <div class="save-indicator" id="saveIndicator">💾 Сохранено</div>
+
+    <!-- РЕКЛАМНЫЙ МОДАЛЬНЫЙ ЭКРАН -->
+    <div class="ad-modal" id="adModal">
+        <div class="ad-content">
+            <h2 style="color: var(--dev-accent); margin-bottom: 10px;">📺 Реклама <span id="adCounter" class="ad-counter"></span></h2>
+            <div id="adMediaContainer"></div>
+            <div class="ad-text" id="adText"></div>
+            <div class="ad-timer" id="adTimer">Подождите: 5с</div>
+            <button class="ad-close-btn" id="adCloseBtn" disabled onclick="closeAd()">Получить награду</button>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО ПРЕСТИЖА ПОСЛЕ БОССА -->
+    <div class="prestige-chapter-modal" id="prestigeChapterModal">
+        <div class="prestige-chapter-content">
+            <div class="prestige-chapter-title">🏆 ГЛАВА 1 ПРОЙДЕНА!</div>
+            <div class="prestige-chapter-subtitle">🔜 СКОРО 2 ГЛАВА</div>
+            <div class="prestige-chapter-text">
+                Поздравляем! Вы победили Рысь и завершили первую главу!<br><br>
+                Вторая глава уже в разработке. Пока вы можете активировать престиж для получения бонусов к следующей главе.
+            </div>
+            <div class="prestige-chapter-buttons">
+                <button class="prestige-chapter-btn later" onclick="closePrestigeChapterModal()">Позже</button>
+                <button class="prestige-chapter-btn prestige" onclick="doPrestigeFromModal()">🔄 Активировать Престиж</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 1: БОЙ -->
+    <div id="screen-battle" class="screen active">
+        <div class="boss-info">
+            <div class="enemy-name" id="enemyName">Шин</div>
+            <div class="hp-bar-bg">
+                <div class="hp-bar-fill" id="hpFill"></div>
+                <div class="hp-text"><span id="hpText">800/800</span></div>
+            </div>
+        </div>
+        <div class="fight-area">
+            <div class="char-container" id="charContainer">
+                <img id="charImg" src="" class="character-img" alt="Enemy">
+            </div>
+            <div class="char-description">
+                <div class="char-desc-text" id="charDesc">Мастер боевых искусств. Быстрый и ловкий противник.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 2: МАГАЗИН -->
+    <div id="screen-shop" class="screen">
+        <h2 style="margin: 20px 0; text-align: center;">⚔️ Магазин</h2>
+        <button class="ad-btn" onclick="watchAd()">📺 Реклама (+500 💰)</button>
+        <div class="shop-item">
+            <div>
+                <div style="font-weight: bold;">⚡ +50 Энергии</div>
+                <small style="color:#888">Мгновенное восстановление</small>
+            </div>
+            <button class="btn-buy" onclick="buyEnergy()" style="background: #2196F3;">100 💰</button>
+        </div>
+        <div class="shop-item">
+            <div>
+                <div style="font-weight: bold;">⚔️ Урон +1</div>
+                <small style="color:#888">Текущий: <span id="shopDmg">1</span></small>
+            </div>
+            <button class="btn-buy" id="btnBuyDmg" onclick="buyUpgrade('damage')"><span id="costDmg">15</span> 💰</button>
+        </div>
+        <div class="shop-item">
+            <div>
+                <div style="font-weight: bold;">🎯 Крит +1%</div>
+                <small style="color:#888">Текущий: <span id="shopCrit">5</span>%</small>
+            </div>
+            <button class="btn-buy" id="btnBuyCrit" onclick="buyUpgrade('critChance')"><span id="costCrit">75</span> 💰</button>
+        </div>
+        <div class="shop-item">
+            <div>
+                <div style="font-weight: bold;">💥 Крит.Урон +10%</div>
+                <small style="color:#888">Текущий: <span id="shopCritDmg">200</span>%</small>
+            </div>
+            <button class="btn-buy" id="btnBuyCritDmg" onclick="buyUpgrade('critDamage')"><span id="costCritDmg">150</span> 💰</button>
+        </div>
+        <div class="shop-item">
+            <div>
+                <div style="font-weight: bold;">⚡ Макс.Энергия +10</div>
+                <small style="color:#888">Текущий: <span id="shopEnergy">100</span></small>
+            </div>
+            <button class="btn-buy" id="btnBuyEnergy" onclick="buyUpgrade('maxEnergy')"><span id="costEnergy">300</span> 💰</button>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 3: ПРОФИЛЬ -->
+    <div id="screen-profile" class="screen">
+        <h2 style="margin: 20px 0; text-align: center;">📊 Профиль</h2>
+        <div class="stat-box">
+            <div class="stat-row"><span>💀 Убито врагов:</span> <span id="statKills">0</span></div>
+            <div class="stat-row"><span>👆 Всего кликов:</span> <span id="statClicks">0</span></div>
+            <div class="stat-row"><span>🏆 Престиж:</span> <span id="statPrestige">0</span></div>
+            <div class="stat-row"><span>📅 День:</span> <span id="statDay">1</span></div>
+            <div class="stat-row"><span>🎯 Критов:</span> <span id="statCrits">0</span></div>
+            <div class="stat-row"><span>💰 Всего золота:</span> <span id="statTotalGold">0</span></div>
+        </div>
+        <h3 style="margin: 20px 0 10px; text-align: center;">🏆 Достижения</h3>
+        <div id="achievementsList"></div>
+        <button class="btn-reset" onclick="showResetModal()">☠️ СБРОСИТЬ ПРОГРЕСС</button>
+        <p style="font-size:11px; color:#888; margin-top:10px; text-align:center;">Полностью сбрасывает весь прогресс игры</p>
+        <button class="btn-buy" style="width:100%; margin-top:10px; background:#ff9800; padding: 15px;" onclick="doPrestige()">🔄 ПРЕСТИЖ (сохраняет бонусы)</button>
+        <p style="font-size:11px; color:#888; margin-top:10px; text-align:center;">+10% к урону за каждое очко престижа</p>
+    </div>
+
+    <!-- ЭКРАН 4: ПРОМО КОДЫ -->
+    <div id="screen-promo" class="screen">
+        <h2 style="margin: 20px 0; text-align: center;">🎁 Промо коды</h2>
+        <div class="promo-input-container">
+            <input type="text" class="promo-input" id="promoCodeInput" placeholder="Введите промо код">
+            <button class="btn-promo" onclick="activatePromoCode()">Активировать</button>
+        </div>
+        <h3 style="margin: 20px 0 10px; text-align: center; color: var(--purple);">💎 Промо магазин</h3>
+        <div class="promo-shop-item">
+            <div>
+                <div style="font-weight: bold;">💰 1000 Золота</div>
+                <small style="color:#888">Мгновенное получение</small>
+            </div>
+            <button class="btn-promo-buy" onclick="buyPromoItem('gold1000')">5 💎</button>
+        </div>
+        <div class="promo-shop-item">
+            <div>
+                <div style="font-weight: bold;">💰 5000 Золота</div>
+                <small style="color:#888">Мгновенное получение</small>
+            </div>
+            <button class="btn-promo-buy" onclick="buyPromoItem('gold5000')">20 💎</button>
+        </div>
+        <div class="promo-shop-item">
+            <div>
+                <div style="font-weight: bold;">⚡ Полная энергия</div>
+                <small style="color:#888">Восстановление энергии</small>
+            </div>
+            <button class="btn-promo-buy" onclick="buyPromoItem('energy')">3 💎</button>
+        </div>
+        <div class="promo-shop-item">
+            <div>
+                <div style="font-weight: bold;">⚔️ Урон +5</div>
+                <small style="color:#888">Постоянное улучшение</small>
+            </div>
+            <button class="btn-promo-buy" onclick="buyPromoItem('damage5')">10 💎</button>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 5: МЕНЮ РАЗРАБОТЧИКА -->
+    <div id="screen-dev" class="screen">
+        <h2 style="margin: 20px 0; text-align: center; color: var(--dev-accent); text-shadow: 0 0 15px rgba(224, 64, 251, 0.8);">🔧 Меню разработчика</h2>
+        <div class="dev-section">
+            <h3>📊 Общая статистика</h3>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-card-value" id="totalAdViews">0</div>
+                    <div class="stat-card-label">📺 Просмотров рекламы</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-value" id="totalPromoActivations">0</div>
+                    <div class="stat-card-label">🎁 Активаций промокодов</div>
+                </div>
+            </div>
+        </div>
+        <div class="dev-section">
+            <h3>⚙️ Версия игры</h3>
+            <input type="text" class="dev-input" id="devVersionInput" placeholder="Версия (например: 1.0)" value="1.0">
+            <button class="btn-dev" onclick="saveVersion()" style="margin-top: 10px;">💾 Сохранить версию</button>
+        </div>
+        <div class="dev-section">
+            <h3>👤 Выбор персонажа</h3>
+            <div class="char-select-grid" id="devCharSelect"></div>
+        </div>
+        <div class="dev-section">
+            <h3>💰 Добавить золото</h3>
+            <input type="number" class="dev-input" id="devGoldInput" placeholder="Количество золота">
+            <button class="btn-dev" onclick="devAddGold()" style="margin-top: 10px;">Добавить</button>
+        </div>
+        <div class="dev-section">
+            <h3>📺 Настройка рекламы (5 слотов)</h3>
+            <div style="margin-bottom: 10px;">
+                <label style="color: var(--dev-accent); font-size: 12px;">Текущая реклама: <span id="currentAdSlot">1</span>/5</label>
+            </div>
+            <input type="text" class="dev-input" id="adImageUrl" placeholder="URL картинки">
+            <input type="text" class="dev-input" id="adVideoUrl" placeholder="URL видео (mp4)">
+            <input type="text" class="dev-input" id="adLinkUrl" placeholder="URL ссылки">
+            <input type="text" class="dev-input" id="adTextContent" placeholder="Текст рекламы">
+            <input type="number" class="dev-input" id="adReward" placeholder="Награда (золото)" value="500">
+            <input type="number" class="dev-input" id="adTimer" placeholder="Продолжительность (секунды)" value="5">
+            <div style="display: flex; gap: 10px; margin-top: 10px;">
+                <button class="btn-dev" onclick="saveAdConfig()" style="flex: 1;">💾 Сохранить</button>
+                <button class="btn-dev" onclick="testAd()" style="flex: 1;">🧪 Тест</button>
+            </div>
+            <div style="margin-top: 15px;">
+                <label style="color: var(--dev-accent); font-size: 12px;">Статистика по слотам:</label>
+                <div id="adSlotsStatsList" style="margin-top: 10px;"></div>
+            </div>
+            <div style="margin-top: 15px;">
+                <label style="color: var(--dev-accent); font-size: 12px;">Слоты рекламы:</label>
+                <div id="adSlotsList" style="margin-top: 10px;"></div>
+            </div>
+        </div>
+        <div class="dev-section">
+            <h3>🎁 Управление промо кодами</h3>
+            <input type="text" class="dev-input" id="devPromoCodeName" placeholder="Название промо кода">
+            <input type="number" class="dev-input" id="devPromoCodeReward" placeholder="Награда (золото)">
+            <input type="number" class="dev-input" id="devPromoCodePromo" placeholder="Награда (промо валюта)">
+            <button class="btn-dev" onclick="devCreatePromoCode()" style="margin-top: 10px;">➕ Создать</button>
+            <h4 style="color: var(--dev-accent); margin: 15px 0 10px;">📋 Активные промо коды:</h4>
+            <div id="devPromoCodesList"></div>
+        </div>
+        <button class="btn-reset" onclick="closeDevMenu()" style="margin-top: 20px;">🔒 Закрыть меню</button>
+    </div>
+
+    <!-- НИЖНЯЯ НАВИГАЦИЯ -->
+    <div class="bottom-nav">
+        <button class="nav-btn active" onclick="switchScreen('battle', this)">
+            <span class="nav-icon">⚔️</span><span>Бой</span>
+        </button>
+        <button class="nav-btn" onclick="switchScreen('shop', this)">
+            <span class="nav-icon">🛒</span><span>Магазин</span>
+        </button>
+        <button class="nav-btn" onclick="switchScreen('promo', this)">
+            <span class="nav-icon">🎁</span><span>Промо</span>
+        </button>
+        <button class="nav-btn" onclick="switchScreen('profile', this)">
+            <span class="nav-icon">👤</span><span>Профиль</span>
+        </button>
+    </div>
+
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ -->
+    <div class="top-bar">
+        <div class="gold-display">💰 <span id="uiGold">500</span></div>
+        <div class="energy-container">
+            <div class="energy-bar-bg">
+                <div class="energy-bar-fill" id="energyFill"></div>
+                <div class="energy-text"><span id="uiEnergy">100/100</span></div>
+            </div>
+        </div>
+        <button class="dev-btn" onclick="openDevMenu()">⚙️</button>
+    </div>
+
+    <!-- Модальное окно сброса -->
+    <div class="modal" id="resetModal" onclick="if(event.target===this) this.style.display='none'">
+        <div class="modal-content">
+            <h2 style="color: #f44336; margin-bottom: 15px;">⚠️ СБРОС ПРОГРЕССА</h2>
+            <p style="color: #ccc; margin-bottom: 20px;">Вы уверены? Весь прогресс будет удалён безвозвратно!<br><br>• Золото<br>• Улучшения<br>• Достижения<br>• Прогресс главы</p>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" onclick="hideResetModal()">Отмена</button>
+                <button class="modal-btn confirm" onclick="confirmReset()">СБРОСИТЬ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно разработчика -->
+    <div class="modal" id="devPasswordModal" onclick="if(event.target===this) this.style.display='none'">
+        <div class="modal-content" style="border-color: var(--dev-accent);">
+            <h2 style="color: var(--dev-accent); margin-bottom: 15px;">🔐 Меню разработчика</h2>
+            <p style="color: #ccc; margin-bottom: 20px;">Введите пароль для доступа</p>
+            <input type="password" class="promo-input" id="devPasswordInput" placeholder="Пароль" style="width: 100%;">
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" onclick="closeDevPasswordModal()">Отмена</button>
+                <button class="modal-btn confirm" style="background: var(--dev-accent);" onclick="checkDevPassword()">Войти</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast">Сообщение</div>
+
+    <!-- Подключение JavaScript -->
+    <script src="script.js"></script>
+</body>
+</html>
